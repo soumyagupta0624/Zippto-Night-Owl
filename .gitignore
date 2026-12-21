@@ -17,3 +17,6 @@ data/raw/
 .DS_Store
 # Generated order-level analytical dataset
 data/cleaned/orders_cleaned.csv
+
+# Generated order-level financial dataset
+data/cleaned/orders_unit_economics.csv
