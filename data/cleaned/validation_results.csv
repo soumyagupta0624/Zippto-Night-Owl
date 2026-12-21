@@ -1,0 +1,17 @@
+Validation Check,Result
+Raw records,340249.0
+Cleaned transaction records,335647.0
+Final delivered orders,316981.0
+Exact duplicates removed,1133.0
+Additional duplicates removed,2558.0
+Total duplicates removed,3691.0
+Test records removed after deduplication,911.0
+Remaining duplicate order IDs,0.0
+Remaining test orders,0.0
+Invalid timestamps,0.0
+Negative gross GMV,0.0
+Negative net GMV,0.0
+Missing delivery times,0.0
+Standardized cities,4.0
+Unmatched refunds,0.0
+Refund reconciliation difference,0.0

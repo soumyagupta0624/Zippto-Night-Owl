@@ -1,0 +1,7 @@
+Issue,Action,Affected Records,Business Impact
+Exact duplicate records,Removed identical rows,1133,Prevents double counting
+Inconsistent city names,Standardized city labels,102281,Accurate city-level analysis
+Test transactions,Excluded remaining test records,911,Excludes artificial activity
+Mixed timestamp formats,Normalized timestamps to IST,335647,Accurate night classification
+Logical duplicate transactions,Validated and deduplicated order IDs,2558,Prevents inflated business metrics
+Separate refund transactions,Linked refunds to delivered orders,10005,Accurate net GMV

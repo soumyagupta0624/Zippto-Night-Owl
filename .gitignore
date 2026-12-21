@@ -15,3 +15,5 @@ data/raw/
 # Temporary files
 *.log
 .DS_Store
+# Generated order-level analytical dataset
+data/cleaned/orders_cleaned.csv
