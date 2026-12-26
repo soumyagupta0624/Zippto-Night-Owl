@@ -14,7 +14,7 @@
 
 2. **Negative unit economics:** Night contribution was −₹6.32 lakh, or −₹21.52 per order, compared with positive daytime contribution of ₹97.17 per order. Night store operating costs totalled ₹20.61 lakh. Hyderabad recorded the weakest night margin at −₹52.14 per order.
 
-3. **Unprofitable promotional growth:** Free delivery increased night orders per assigned customer by 14.85%, but reduced estimated night contribution by ₹2.63 lakh. Including daytime spillover, the combined estimated contribution impact remained negative at ₹1.57 lakh.
+3. **Unprofitable and temporary promotional growth:** Free delivery increased night orders per assigned customer by 14.85%, but reduced estimated night contribution by ₹2.63 lakh. Including daytime spillover, the combined estimated contribution impact remained negative at ₹1.57 lakh. Weekly promotional lift declined from 36.57% at launch to −0.03% in the final week, with a statistically significant decline in treatment effect (p = 1.69 × 10⁻¹²).
 
 ### Recommended Actions
 
