@@ -43,7 +43,7 @@ def render(filtered):
         return
 
     # Financial metrics
-    n = len(night)
+    n = int(night["orders"].sum())
 
     revenue = night["net_revenue"].sum()
     rider = night["rider_cost_per_order"].sum()
@@ -56,7 +56,7 @@ def render(filtered):
     night_cm = contribution / n
 
     day_cm = (
-        day["contribution_margin"].mean()
+        day["contribution_margin"].sum() / day["orders"].sum()
         if not day.empty else None
     )
 
@@ -251,7 +251,7 @@ def render(filtered):
     hourly = (
         night.groupby("order_hour")
         .agg(
-            orders=("gmv", "size"),
+            orders=("orders", "sum"),
             total_cm=("contribution_margin", "sum")
         )
         .reset_index()

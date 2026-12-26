@@ -41,13 +41,13 @@ def render(filtered):
 
     # 1. Baseline economics
 
-    base_orders = len(night)
+    base_orders = int(night["orders"].sum())
 
     base_cm = night["contribution_margin"].sum()
 
     base_fixed = night["night_store_cost"].sum()
 
-    base_rider = night["rider_cost_per_order"].mean()
+    base_rider = night["rider_cost_per_order"].sum() / base_orders
 
     base_variable_cm = (
         base_cm + base_fixed
@@ -76,7 +76,8 @@ def render(filtered):
 
     if (
         st.session_state.get("last_strategy")
-        != strategy
+        != strategy or any(k not in st.session_state for k in
+                          ["sim_growth", "sim_fee", "sim_rider", "sim_fixed"])
     ):
 
         values = presets[strategy]

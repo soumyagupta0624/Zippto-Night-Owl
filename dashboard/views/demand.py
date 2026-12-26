@@ -15,7 +15,7 @@ from components import (
 )
 
 
-def render_demand(filtered):
+def render_demand(filtered, customer_stats):
 
     st.subheader("Demand Intelligence")
 
@@ -33,8 +33,8 @@ def render_demand(filtered):
     # ======================================
 
     hourly = (
-        filtered.groupby("order_hour")
-        .size()
+        filtered.groupby("order_hour")["orders"]
+        .sum()
         .reindex(range(24), fill_value=0)
         .rename("orders")
         .reset_index()
@@ -52,10 +52,10 @@ def render_demand(filtered):
         hourly.loc[hourly["orders"].idxmax(), "order_hour"]
     )
 
-    night_customers = night["customer_id"].nunique()
+    night_customers = int(customer_stats["active"]) if not night.empty else 0
 
     frequency = (
-        len(night) / night_customers
+        int(night["orders"].sum()) / night_customers
         if night_customers else 0
     )
 
@@ -72,7 +72,7 @@ def render_demand(filtered):
     with col2:
         kpi_card(
             "Night Orders",
-            f"{len(night):,}",
+            f"{int(night['orders'].sum()):,}",
             "Midnight demand",
             PURPLE
         )
@@ -189,9 +189,9 @@ def render_demand(filtered):
         "across project weeks and hours."
     )
 
-    heatmap = pd.crosstab(
-        filtered["week"],
-        filtered["order_hour"]
+    heatmap = filtered.pivot_table(
+        index="week", columns="order_hour", values="orders",
+        aggfunc="sum", fill_value=0
     ).reindex(
         columns=range(24),
         fill_value=0
@@ -250,7 +250,7 @@ def render_demand(filtered):
             as_index=False
         )
         .agg(
-            orders=("gmv", "size"),
+            orders=("orders", "sum"),
             net_gmv=("net_gmv", "sum")
         )
     )
@@ -298,11 +298,6 @@ def render_demand(filtered):
 
     else:
 
-        customer_orders = (
-            night.groupby("customer_id")
-            .size()
-        )
-
         segments = pd.DataFrame({
             "segment": [
                 "One-time",
@@ -311,15 +306,15 @@ def render_demand(filtered):
                 "Power Users (6+)"
             ],
             "customers": [
-                customer_orders.eq(1).sum(),
-                customer_orders.between(2, 3).sum(),
-                customer_orders.between(4, 5).sum(),
-                customer_orders.ge(6).sum()
+                customer_stats["one_time"],
+                customer_stats["repeat_2_3"],
+                customer_stats["frequent_4_5"],
+                customer_stats["power_6_plus"]
             ]
         })
 
         repeat_rate = (
-            customer_orders.ge(2).mean() * 100
+            customer_stats["repeat"] / night_customers * 100
         )
 
         left, right = st.columns(2)
@@ -396,11 +391,11 @@ def render_demand(filtered):
     else:
 
         peak_night_hour = int(
-            night["order_hour"].value_counts().idxmax()
+            night.groupby("order_hour")["orders"].sum().idxmax()
         )
 
         night_share = (
-            len(night) / len(filtered) * 100
+            int(night["orders"].sum()) / int(filtered["orders"].sum()) * 100
         )
 
         insight_panel(

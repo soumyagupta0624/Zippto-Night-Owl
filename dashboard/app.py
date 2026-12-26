@@ -44,12 +44,31 @@ DATA = ROOT / "data" / "dashboard"
 # Load dashboard data
 @st.cache_data
 def load_data():
-    return pd.read_parquet(
-        DATA / "dashboard_orders.parquet"
+    return (
+        pd.read_parquet(DATA / "public_hourly.parquet"),
+        pd.read_parquet(DATA / "public_stores.parquet"),
+        pd.read_parquet(DATA / "public_customer_stats.parquet")
     )
 
 
-df = load_data()
+df, store_data, customer_data = load_data()
+
+
+def selection_key(values):
+    return "|".join(sorted(map(str, values)))
+
+
+def customer_stats_for(cities, groups, weeks):
+    result = customer_data.loc[
+        customer_data["cities"].eq(selection_key(cities))
+        & customer_data["groups"].eq(selection_key(groups))
+        & customer_data["week_start"].eq(weeks[0])
+        & customer_data["week_end"].eq(weeks[1])
+    ]
+    if result.empty:
+        return dict(active=0, repeat=0, one_time=0, repeat_2_3=0,
+                    frequent_4_5=0, power_6_plus=0, night_orders=0)
+    return result.iloc[0].to_dict()
 
 
 # ==========================================
@@ -118,11 +137,26 @@ filtered = df.loc[
     & df["experiment_group"].isin(selected_groups)
 ].copy()
 
+# Separate store summaries preserve exact store-level totals without order rows.
+filtered_stores = store_data.loc[
+    store_data["city"].isin(selected_cities)
+    & store_data["week"].between(*selected_weeks)
+    & store_data["experiment_group"].isin(selected_groups)
+].copy()
+if "Night" not in selected_bands:
+    filtered_stores = filtered_stores.iloc[0:0]
+
+customer_stats = customer_stats_for(selected_cities, selected_groups, selected_weeks)
+city_customer_counts = {
+    c: customer_stats_for([c], selected_groups, selected_weeks)["active"]
+    for c in selected_cities
+}
+
 st.sidebar.divider()
 
 st.sidebar.metric(
     "Orders in Selection",
-    f"{len(filtered):,}"
+    f"{int(filtered['orders'].sum()):,}"
 )
 
 
@@ -137,9 +171,10 @@ st.caption(
     "28 September – 22 November 2026 | IST"
 )
 
+st.caption("Public edition: aggregated metrics only; no individual customer or order records.")
 st.divider()
 
-if filtered.empty:
+if filtered.empty and page != "Experiment Lab":
     st.warning("No orders match the selected filters.")
     st.stop()
 
@@ -159,10 +194,10 @@ if page == "Executive Overview":
 
     # Calculate dynamic metrics
 
-    total_orders = len(filtered)
+    total_orders = int(filtered["orders"].sum())
     total_net_gmv = filtered["net_gmv"].sum()
 
-    aov = filtered["gmv"].mean()
+    aov = filtered["gmv"].sum() / total_orders
 
     night = filtered.loc[
         filtered["hour_band"] == "Night"
@@ -172,7 +207,7 @@ if page == "Executive Overview":
         filtered["hour_band"] == "Day"
     ]
 
-    night_orders = len(night)
+    night_orders = int(night["orders"].sum())
 
     night_share = night_orders / total_orders * 100
 
@@ -183,17 +218,13 @@ if page == "Executive Overview":
         if night_orders else 0
     )
 
-    customer_frequency = (
-        night.groupby("customer_id").size()
-    )
-
     repeat_rate = (
-        customer_frequency.ge(2).mean() * 100
-        if len(customer_frequency) else 0
+        customer_stats["repeat"] / customer_stats["active"] * 100
+        if night_orders and customer_stats["active"] else 0
     )
 
     night_on_time = (
-        night["on_time"].mean() * 100
+        night["on_time"].sum() / night_orders * 100
         if night_orders else 0
     )
 
@@ -296,16 +327,18 @@ if page == "Executive Overview":
     comparison = (
         filtered.groupby("hour_band", as_index=False)
         .agg(
-            orders=("gmv", "size"),
+            orders=("orders", "sum"),
             net_gmv=("net_gmv", "sum"),
-            aov=("gmv", "mean"),
+            gross_gmv=("gmv", "sum"),
             total_cm=("contribution_margin", "sum"),
-            cm_per_order=("contribution_margin", "mean"),
-            on_time_rate=("on_time", "mean")
+            on_time_count=("on_time", "sum")
         )
     )
 
-    comparison["on_time_rate"] *= 100
+    comparison["aov"] = comparison["gross_gmv"] / comparison["orders"]
+    comparison["cm_per_order"] = comparison["total_cm"] / comparison["orders"]
+    comparison["on_time_rate"] = comparison["on_time_count"] / comparison["orders"] * 100
+    comparison = comparison.drop(columns=["gross_gmv", "on_time_count"])
 
     left, right = st.columns(2)
 
@@ -469,13 +502,13 @@ if page == "Executive Overview":
 
 elif page == "Demand Intelligence":
 
-    render_demand(filtered)
+    render_demand(filtered, customer_stats)
 
 elif page == "Unit Economics":
     economics.render(filtered)
 
 elif page == "City Performance":
-    city.render(filtered)
+    city.render(filtered, filtered_stores, city_customer_counts)
 
 elif page == "Experiment Lab":
     experiment.render()

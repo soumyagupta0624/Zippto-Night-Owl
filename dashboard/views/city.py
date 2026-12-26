@@ -17,7 +17,7 @@ from components import (
 )
 
 
-def render(filtered):
+def render(filtered, filtered_stores, city_customer_counts):
 
     st.subheader("City Performance")
 
@@ -40,15 +40,13 @@ def render(filtered):
     city = (
         night.groupby("city")
         .agg(
-            orders=("gmv", "size"),
+            orders=("orders", "sum"),
             gross_gmv=("gmv", "sum"),
             net_gmv=("net_gmv", "sum"),
             revenue=("net_revenue", "sum"),
             fixed_cost=("night_store_cost", "sum"),
             total_cm=("contribution_margin", "sum"),
-            customers=("customer_id", "nunique"),
-            stores=("store_id", "nunique"),
-            on_time_pct=("on_time", "mean")
+            on_time_count=("on_time", "sum")
         )
         .reset_index()
     )
@@ -61,7 +59,8 @@ def render(filtered):
         city["total_cm"] / city["orders"]
     )
 
-    city["on_time_pct"] *= 100
+    city["on_time_pct"] = city["on_time_count"] / city["orders"] * 100
+    city["customers"] = city["city"].map(city_customer_counts).astype(int)
 
     city["pre_fixed_cm"] = (
         city["total_cm"] + city["fixed_cost"]
@@ -76,13 +75,13 @@ def render(filtered):
 
     # Store-level aggregation
     stores = (
-        night.groupby(["city", "store_id"])
+        filtered_stores.groupby(["city", "store_id"])
         .agg(
-            orders=("gmv", "size"),
+            orders=("orders", "sum"),
             net_gmv=("net_gmv", "sum"),
             total_cm=("contribution_margin", "sum"),
             fixed_cost=("night_store_cost", "sum"),
-            on_time_pct=("on_time", "mean")
+            on_time_count=("on_time", "sum")
         )
         .reset_index()
     )
@@ -95,7 +94,7 @@ def render(filtered):
         stores["total_cm"] + stores["fixed_cost"]
     )
 
-    stores["on_time_pct"] *= 100
+    stores["on_time_pct"] = stores["on_time_count"] / stores["orders"] * 100
 
     highest_demand = city.loc[
         city["orders"].idxmax()
@@ -325,7 +324,7 @@ def render(filtered):
     hourly = (
         night.groupby(["city", "order_hour"])
         .agg(
-            orders=("gmv", "size"),
+            orders=("orders", "sum"),
             total_cm=("contribution_margin", "sum")
         )
         .reset_index()
