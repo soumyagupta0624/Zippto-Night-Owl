@@ -214,7 +214,16 @@ Zippto-Night-Owl/
 │
 ├── data/
 │   ├── cleaned/
+│   │   ├── business_answers.csv
+│   │   ├── data_quality_audit.csv
+│   │   ├── profitability_summary.csv
+│   │   ├── refund_rate_summary.csv
+│   │   └── experiment analysis and validation outputs
+│   │
 │   └── dashboard/
+│       ├── public_customer_stats.parquet
+│       ├── public_hourly.parquet
+│       └── public_stores.parquet
 │
 ├── notebooks/
 │   ├── 01_data_quality.ipynb
@@ -239,6 +248,8 @@ Zippto-Night-Owl/
 ├── .gitignore
 ├── requirements.txt
 └── README.md
+
+**Note:** The SQL directory is reserved for future SQL queries. The current analytical implementation is documented in the Python notebooks.
 ```
 
 ---
